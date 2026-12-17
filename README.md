@@ -1,50 +1,125 @@
 # @kravc/aws
 
-Helpers for making synchronous and asynchronous internal requests to AWS Lambda functions.
+Helpers for making synchronous and asynchronous internal requests to AWS Lambda functions running [`@kravc/dos`](https://www.npmjs.com/package/@kravc/dos) services.
 
-## Usage Example
+## Installation
 
-Real request to a Lambda:
+```sh
+npm install @kravc/aws
+```
+
+Requires Node.js 22 or later.
+
+## Configuration
+
+Settings are read with [`config`](https://www.npmjs.com/package/config), e.g. from `config/default.yaml`:
+
+```yaml
+aws:
+  region: us-east-1
+  profile: private
+
+services:
+  users-service: users
+```
+
+| Key               | Default   | Description                                        |
+| ----------------- | --------- | -------------------------------------------------- |
+| `services.<name>` | —         | Base name of the Lambda function, required         |
+| `aws.region`      | `local`   | AWS region                                         |
+| `aws.profile`     | `private` | Profile name from the shared AWS credentials files |
+
+Environment variables:
+
+- `NODE_APP_INSTANCE` — stage of the target function, defaults to `dev`. The function name is built as `<base name>-<stage>`, so the example above calls `users-dev`. This matches the names used by [`@kravc/serverless`](https://www.npmjs.com/package/@kravc/serverless) 2.x.
+- `NODE_ENV` — when set to `serverless`, `aws.region` and `aws.profile` are ignored, and the AWS SDK resolves the region and credentials from the environment. Use it for code deployed to Lambda.
+
+## Usage
+
+### Synchronous request
+
+`execute` waits for the operation to complete and returns its result:
+
+```ts
+import { execute } from '@kravc/aws';
+
+type Parameters = { id: string };
+type Result = { data: { id: string; name: string } };
+
+const { data } = await execute<Parameters, Result>('users-service', 'ReadUser', {
+  id: '123',
+});
+
+console.log(data.name);
+```
+
+The `mutation` parameter is sent as the request body, all other parameters are sent as the query:
+
+```ts
+await execute('users-service', 'UpdateUser', {
+  id: '123',
+  mutation: { name: 'John Doe' },
+});
+```
+
+If the operation returns an error, `execute` throws. The error has the message returned by the service, and the complete error is available as `originalError`.
+
+### Asynchronous request
+
+`executeAsync` queues the request and does not return a result:
+
+```ts
+import { executeAsync } from '@kravc/aws';
+
+await executeAsync('users-service', 'SendWelcomeEmail', {
+  mutation: { userId: '123' },
+});
+```
+
+## Testing
+
+While mocks are started, `execute` and `executeAsync` use them instead of calling Lambda. The service name still has to be present in the configuration.
 
 ```ts
 import { execute, createMockService } from '@kravc/aws';
 
-type Payload = { userId: string };
-type Response = { status: 'ok'; name: string };
+const { addMock, startMocks, stopMocks, resolveMocks } = createMockService();
 
-const serviceName = 'users-service';
-const operationId = 'ReadUser';
-const result = await execute<Payload, Response>(serviceName, operationId, {
-  userId: '123',
+beforeEach(() => startMocks());
+afterEach(() => stopMocks());
+
+it('reads user', async () => {
+  addMock('ReadUser', JSON.stringify({ name: 'John Doe' }));
+
+  const result = await execute('users-service', 'ReadUser', { id: '123' });
+
+  expect(result).toEqual({ data: { name: 'John Doe' } });
+  resolveMocks();
 });
 
-console.log(result.name);
+it('throws if user is not found', async () => {
+  addMock('ReadUser', JSON.stringify({ error: { message: 'User not found.' } }));
+
+  await expect(execute('users-service', 'ReadUser', { id: '123' }))
+    .rejects.toThrow('User not found.');
+  resolveMocks();
+});
 ```
 
-Mock of a successful response for the request in tests:
+- `startMocks()` — starts the mock service with no mocks registered.
+- `addMock(operationId, responseJson?)` — registers a mock for a single request. The response is wrapped in `data`, unless it contains `error`, which is thrown. Without `responseJson` the result is `undefined`.
+- `resolveMocks()` — throws if any registered mock has not been requested.
+- `stopMocks()` — stops the mock service.
+- `getMockService()` — returns the current mock service instance.
 
-```ts
-const { addMock, startMocks, stopMocks, resolveMocks } = createMockService();
+## Development
 
-const operationId = 'ReadUser';
+Requires [Bun](https://bun.sh).
 
-startMocks();
-addMock(operationId, '{ "name": "John Doe" }');
-resolveMocks();
-stopMocks();
-```
-
-Mock of an error response for the request in tests:
-
-```ts
-const { addMock, startMocks, stopMocks, resolveMocks } = createMockService();
-
-const operationId = 'ReadUser';
-
-startMocks();
-addMock(operationId, JSON.stringify({ error: { message: 'User not found.' } }));
-resolveMocks();
-stopMocks();
+```sh
+bun install
+bun run test
+bun run build
 ```
 
 ## License
@@ -53,5 +128,5 @@ ISC
 
 ---
 
-Revision: March 16, 2026<br/>
+Revision: December 17, 2026<br/>
 By: Oleksandr Kravets (@alexkravets)

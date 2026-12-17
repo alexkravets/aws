@@ -1,3 +1,4 @@
+import { afterAll, beforeEach, describe, expect, it, mock } from 'bun:test';
 import LambdaService, { type Parameters } from '../LambdaService';
 import createMockService from '../createMockService';
 import InternalRequestError from '../InternalRequestError';
@@ -12,7 +13,6 @@ describe('LambdaService', () => {
   beforeEach(() => {
     stopMocks();
     delete process.env.NODE_APP_INSTANCE;
-    jest.clearAllMocks();
   });
 
   afterAll(() => {
@@ -29,14 +29,13 @@ describe('LambdaService', () => {
   const createServiceWithLambdaMocks = () => {
     const service = new LambdaService(functionName, lambdaConfig);
 
-    const invoke = jest.fn();
-    const invokeAsync = jest.fn();
+    const invoke = mock();
 
     // Override the internal Lambda client with mocked methods.
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    (service as any)._lambda = { invoke, invokeAsync };
+    (service as any)._lambda = { invoke };
 
-    return { service, invoke, invokeAsync };
+    return { service, invoke };
   };
 
   describe('execute(operationId, parameters, headers)', () => {
@@ -65,7 +64,7 @@ describe('LambdaService', () => {
         const result = await service.execute(operationId, parameters, headers);
 
         expect(invoke).toHaveBeenCalledWith({
-          FunctionName: `${functionName}-dev-api`,
+          FunctionName: `${functionName}-dev`,
           Payload: JSON.stringify(
             {
               body: parameters.mutation,
@@ -96,7 +95,7 @@ describe('LambdaService', () => {
 
         expect(invoke).toHaveBeenCalledWith(
           expect.objectContaining({
-            FunctionName: `${functionName}-staging-api`,
+            FunctionName: `${functionName}-staging`,
           }),
         );
       });
@@ -188,7 +187,7 @@ describe('LambdaService', () => {
   describe('executeAsync(operationId, parameters, headers)', () => {
     describe('when mock service is not available', () => {
       it('invokes Lambda asynchronously with correct payload', async () => {
-        const { service, invokeAsync } = createServiceWithLambdaMocks();
+        const { service, invoke } = createServiceWithLambdaMocks();
 
         const operationId = 'asyncOperation';
         const parameters: Parameters = {
@@ -197,13 +196,14 @@ describe('LambdaService', () => {
         };
         const headers = { 'x-header': 'value' };
 
-        invokeAsync.mockResolvedValue(undefined);
+        invoke.mockResolvedValue({ StatusCode: 202 });
 
         await service.executeAsync(operationId, parameters, headers);
 
-        expect(invokeAsync).toHaveBeenCalledWith({
-          FunctionName: `${functionName}-dev-api`,
-          InvokeArgs: JSON.stringify(
+        expect(invoke).toHaveBeenCalledWith({
+          FunctionName: `${functionName}-dev`,
+          InvocationType: 'Event',
+          Payload: JSON.stringify(
             {
               body: parameters.mutation,
               headers,
@@ -217,17 +217,18 @@ describe('LambdaService', () => {
       });
 
       it('uses default parameters when omitted', async () => {
-        const { service, invokeAsync } = createServiceWithLambdaMocks();
+        const { service, invoke } = createServiceWithLambdaMocks();
 
         const operationId = 'asyncOperationDefaults';
 
-        invokeAsync.mockResolvedValue(undefined);
+        invoke.mockResolvedValue({ StatusCode: 202 });
 
         await service.executeAsync(operationId);
 
-        expect(invokeAsync).toHaveBeenCalledWith({
-          FunctionName: `${functionName}-dev-api`,
-          InvokeArgs: JSON.stringify(
+        expect(invoke).toHaveBeenCalledWith({
+          FunctionName: `${functionName}-dev`,
+          InvocationType: 'Event',
+          Payload: JSON.stringify(
             {
               body: undefined,
               headers: {},
@@ -255,6 +256,28 @@ describe('LambdaService', () => {
         await service.executeAsync(operationId, parameters);
 
         expect(() => resolveMocks()).not.toThrow();
+      });
+
+      it('rejects when operation is not mocked', async () => {
+        startMocks();
+
+        const service = new LambdaService(functionName, lambdaConfig);
+
+        await expect(service.executeAsync('unknownOperation'))
+          .rejects.toThrow('Operation mock is not found for `unknownOperation`');
+      });
+
+      it('rejects when mock contains error', async () => {
+        startMocks();
+
+        const operationId = 'failedAsyncOperation';
+
+        addMock(operationId, JSON.stringify({ error: { message: 'Boom' } }));
+
+        const service = new LambdaService(functionName, lambdaConfig);
+
+        await expect(service.executeAsync(operationId))
+          .rejects.toBeInstanceOf(InternalRequestError);
       });
     });
   });

@@ -1,3 +1,4 @@
+import { describe, expect, it } from 'bun:test';
 import createMockService from '../createMockService';
 import InternalRequestError from '../InternalRequestError';
 

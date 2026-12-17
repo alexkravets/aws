@@ -1,7 +1,4 @@
-jest.mock('@aws-sdk/credential-providers', () => ({
-  fromIni: jest.fn(() => () => ({})),
-}));
-
+import { afterAll, beforeEach, describe, expect, it } from 'bun:test';
 import createMockService from '../createMockService';
 import { execute, executeAsync } from '../';
 
@@ -19,7 +16,6 @@ describe('execute helpers', () => {
 
   beforeEach(() => {
     stopMocks();
-    jest.clearAllMocks();
   });
 
   afterAll(() => {

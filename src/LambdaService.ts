@@ -10,7 +10,6 @@ export type {
 };
 
 const DEFAULT_STAGE = 'dev';
-const FUNCTION_NAME_POSTFIX = 'api';
 
 /** Lambda service class. */
 class LambdaService {
@@ -24,7 +23,7 @@ class LambdaService {
 
     this._lambda = new Lambda(options);
     this._mockService = get(global, 'mockService') as MockService | undefined;
-    this._functionName = `${functionName}-${stage}-${FUNCTION_NAME_POSTFIX}`;
+    this._functionName = `${functionName}-${stage}`;
   }
 
   /** Processes execute response in JSON format. */
@@ -97,7 +96,7 @@ class LambdaService {
     headers: Headers = {}
   ): Promise<void> {
     if (this._mockService) {
-      this._mockService.request(operationId, parameters);
+      await this._mockService.request(operationId, parameters);
       return;
     }
 
@@ -110,10 +109,10 @@ class LambdaService {
       queryStringParameters
     };
 
-    const InvokeArgs = JSON.stringify(request, null, 2);
+    const Payload = JSON.stringify(request, null, 2);
     const FunctionName = this._functionName;
 
-    await this._lambda.invokeAsync({ FunctionName, InvokeArgs });
+    await this._lambda.invoke({ FunctionName, InvocationType: 'Event', Payload });
   }
 }
 

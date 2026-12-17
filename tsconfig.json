@@ -5,6 +5,7 @@
     "target": "esnext",
     "module": "nodenext",
     "isolatedModules": true,
+    "types": ["node"],
     "strict": true,
     "esModuleInterop": true,
     "strictNullChecks": true,
@@ -17,7 +18,7 @@
   },
   "include": [
     "src"
-, "jest.config.mjs"  ],
+  ],
   "exclude": [
     "node_modules",
     "dist",

@@ -3,4 +3,4 @@ aws:
   profile: private
 
 services:
-  example: example-dev-api
+  example: example
