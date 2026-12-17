@@ -8,20 +8,12 @@ const { addMock, resolveMocks, startMocks, stopMocks } = createMockService();
 describe('LambdaService', () => {
   const functionName = 'test-function';
   const lambdaConfig = { region: 'eu-central-1' };
-  const originalNodeAppInstance = process.env.NODE_APP_INSTANCE;
 
   beforeEach(() => {
     stopMocks();
-    delete process.env.NODE_APP_INSTANCE;
   });
 
   afterAll(() => {
-    if (originalNodeAppInstance !== undefined) {
-      process.env.NODE_APP_INSTANCE = originalNodeAppInstance;
-    } else {
-      delete process.env.NODE_APP_INSTANCE;
-    }
-
     stopMocks();
   });
 
@@ -64,7 +56,7 @@ describe('LambdaService', () => {
         const result = await service.execute(operationId, parameters, headers);
 
         expect(invoke).toHaveBeenCalledWith({
-          FunctionName: `${functionName}-dev`,
+          FunctionName: functionName,
           Payload: JSON.stringify(
             {
               body: parameters.mutation,
@@ -78,26 +70,6 @@ describe('LambdaService', () => {
         });
 
         expect(result).toEqual({ data: { id: 1 } });
-      });
-
-      it('uses NODE_APP_INSTANCE environment variable in function name', async () => {
-        process.env.NODE_APP_INSTANCE = 'staging';
-
-        const { service, invoke } = createServiceWithLambdaMocks();
-        const operationId = 'operation';
-
-        invoke.mockResolvedValue({
-          Payload: Buffer.from(JSON.stringify({})),
-          StatusCode: 200,
-        });
-
-        await service.execute(operationId);
-
-        expect(invoke).toHaveBeenCalledWith(
-          expect.objectContaining({
-            FunctionName: `${functionName}-staging`,
-          }),
-        );
       });
 
       it('throws when Lambda returns non-200 status code', async () => {
@@ -201,7 +173,7 @@ describe('LambdaService', () => {
         await service.executeAsync(operationId, parameters, headers);
 
         expect(invoke).toHaveBeenCalledWith({
-          FunctionName: `${functionName}-dev`,
+          FunctionName: functionName,
           InvocationType: 'Event',
           Payload: JSON.stringify(
             {
@@ -226,7 +198,7 @@ describe('LambdaService', () => {
         await service.executeAsync(operationId);
 
         expect(invoke).toHaveBeenCalledWith({
-          FunctionName: `${functionName}-dev`,
+          FunctionName: functionName,
           InvocationType: 'Event',
           Payload: JSON.stringify(
             {

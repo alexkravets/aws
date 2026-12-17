@@ -1,5 +1,6 @@
 import config from 'config';
 import { get } from 'lodash';
+import getFunctionName from './getFunctionName';
 import { fromIni } from '@aws-sdk/credential-providers';
 import type { LambdaClientConfig } from '@aws-sdk/client-lambda';
 import LambdaService, { type Parameters, type Result } from './LambdaService';
@@ -26,7 +27,7 @@ const execute = async <
   operationId: string,
   parameters: P = {} as P
 ): Promise<R> => {
-  const functionName = config.get(`services.${serviceName}`) as string;
+  const functionName = getFunctionName(serviceName);
   const lambdaService = new LambdaService(functionName, options);
 
   const result = await lambdaService.execute(operationId, parameters);
@@ -42,7 +43,7 @@ const executeAsync = async <
   operationId: string,
   parameters: P = {} as P
 ): Promise<void> => {
-  const functionName = config.get(`services.${serviceName}`) as string;
+  const functionName = getFunctionName(serviceName);
   const lambdaService = new LambdaService(functionName, options);
 
   await lambdaService.executeAsync(operationId, parameters);

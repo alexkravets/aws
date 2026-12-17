@@ -23,16 +23,27 @@ services:
   users-service: users
 ```
 
-| Key               | Default   | Description                                        |
-| ----------------- | --------- | -------------------------------------------------- |
-| `services.<name>` | —         | Base name of the Lambda function, required         |
-| `aws.region`      | `local`   | AWS region                                         |
-| `aws.profile`     | `private` | Profile name from the shared AWS credentials files |
+| Key                            | Default   | Description                                                             |
+| ------------------------------ | --------- | ----------------------------------------------------------------------- |
+| `services.<name>`              | —         | Base name of the Lambda function, required unless `functionName` is set |
+| `services.<name>.functionName` | —         | Full name of the Lambda function, used without adding the stage         |
+| `aws.region`                   | `local`   | AWS region                                                              |
+| `aws.profile`                  | `private` | Profile name from the shared AWS credentials files                      |
 
 Environment variables:
 
 - `NODE_APP_INSTANCE` — stage of the target function, defaults to `dev`. The function name is built as `<base name>-<stage>`, so the example above calls `users-dev`. This matches the names used by [`@kravc/serverless`](https://www.npmjs.com/package/@kravc/serverless) 2.x.
 - `NODE_ENV` — when set to `serverless`, `aws.region` and `aws.profile` are ignored, and the AWS SDK resolves the region and credentials from the environment. Use it for code deployed to Lambda.
+
+### Full function name
+
+Set `functionName` to call a function that does not follow the `<base name>-<stage>` pattern, e.g. one deployed with `@kravc/serverless` 1.x. The name is used as written, so set it for each stage, e.g. in `config/serverless-dev.yaml`:
+
+```yaml
+services:
+  users-service:
+    functionName: users-dev-api
+```
 
 ## Usage
 

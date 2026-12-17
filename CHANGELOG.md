@@ -3,6 +3,15 @@
 Notable changes to `@kravc/aws`, starting from 3.0.0. Versions follow
 [Semantic Versioning](https://semver.org).
 
+## 3.1.0 - 2026-12-17
+
+### Added
+
+- `services.<name>` accepts an object with `functionName`, the full name of the
+  Lambda function, which is used without adding the stage. Use it to call
+  functions that do not follow the `<base name>-<stage>` pattern, such as
+  `users-dev-api` deployed with `@kravc/serverless` 1.x.
+
 ## 3.0.0 - 2026-12-17
 
 Changes since 2.2.3, including the 3.0.0 alpha releases.

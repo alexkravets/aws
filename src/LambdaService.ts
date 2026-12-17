@@ -9,8 +9,6 @@ export type {
   Parameters,
 };
 
-const DEFAULT_STAGE = 'dev';
-
 /** Lambda service class. */
 class LambdaService {
   private _lambda: Lambda;
@@ -19,11 +17,9 @@ class LambdaService {
 
   /** Creates an instance of lambda service for a specific function. */
   constructor(functionName: string, options: LambdaClientConfig) {
-    const stage = get(process.env, 'NODE_APP_INSTANCE', DEFAULT_STAGE);
-
     this._lambda = new Lambda(options);
     this._mockService = get(global, 'mockService') as MockService | undefined;
-    this._functionName = `${functionName}-${stage}`;
+    this._functionName = functionName;
   }
 
   /** Processes execute response in JSON format. */

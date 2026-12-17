@@ -4,3 +4,6 @@ aws:
 
 services:
   example: example
+  example-full-name:
+    functionName: example-v1-dev-api
+  example-no-name: {}
